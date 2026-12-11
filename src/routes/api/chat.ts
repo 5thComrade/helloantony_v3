@@ -1,34 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { getGroqClient } from "@/lib/ai/groq";
+import { generateGeminiAnswer } from "@/lib/ai/gemini";
 import { getKnowledge } from "@/lib/ai/knowledge";
-
-function normalizeAssistantContent(content: unknown): string {
-  if (typeof content === "string") {
-    return content;
-  }
-
-  if (Array.isArray(content)) {
-    return content
-      .map((part) => {
-        if (
-          part &&
-          typeof part === "object" &&
-          "type" in part &&
-          part.type === "text" &&
-          "text" in part &&
-          typeof part.text === "string"
-        ) {
-          return part.text;
-        }
-
-        return "";
-      })
-      .filter(Boolean)
-      .join("\n");
-  }
-
-  return "";
-}
 
 export const Route = createFileRoute("/api/chat")({
   server: {
@@ -51,25 +23,9 @@ export const Route = createFileRoute("/api/chat")({
             );
           }
 
-          console.log(
-            "GROQ_API_KEY configured:",
-            Boolean(process.env.GROQ_API_KEY),
-          );
-
-          const groq = getGroqClient();
-
-          console.log("Reading knowledge...");
           const knowledge = getKnowledge();
-          console.log("Knowledge loaded:", knowledge.length, "characters");
 
-          console.log("Calling Groq...");
-
-          const completion = await groq.chat.completions.create({
-            model: "openai/gpt-oss-20b",
-            messages: [
-              {
-                role: "system",
-                content: `
+          const systemPrompt = `
 You are the professional portfolio assistant for Antony Chiramel.
 
 Your ONLY source of information about Antony is the knowledge
@@ -87,23 +43,13 @@ Rules:
 KNOWLEDGE:
 
 ${knowledge}
-                `.trim(),
-              },
-              {
-                role: "user",
-                content: message,
-              },
-            ],
-          });
-
-          console.log("Groq response received");
-
-          const rawAnswer = completion.choices[0]?.message?.content;
+          `.trim();
 
           const answer =
-            normalizeAssistantContent(rawAnswer).trim() ||
-            "I don't have enough information to answer that.";
-
+            (await generateGeminiAnswer({
+              systemPrompt,
+              userMessage: message,
+            })) || "I don't have enough information to answer that.";
           return new Response(JSON.stringify({ answer }), {
             headers: {
               "Content-Type": "application/json",

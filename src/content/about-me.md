@@ -505,7 +505,7 @@ This portfolio was built using a modern TypeScript-first web stack, including:
 - shadcn/ui-style reusable components
 - Motion for UI animations
 - React Markdown + remark-gfm for rich AI response rendering
-- Groq API integration for the AI chat experience
+- Google Gemini API integration for the AI chat experience
 
 ### If You Like This Portfolio
 
